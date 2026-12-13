@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: cinesync
+      POSTGRES_DB: cinesync
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate .env first}
+    volumes:
+      - cinema-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cinesync -d cinesync"]
+      interval: 3s
+      timeout: 4s
+      retries: 25
+  api:
+    build: .
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/cinesync
+      SPRING_DATASOURCE_USERNAME: cinesync
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Generate .env first}
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?Generate .env first}
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+  web:
+    build: ./frontend
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:5173:80"
+volumes:
+  cinema-data:
